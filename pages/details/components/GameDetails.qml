@@ -5,6 +5,7 @@ import QtQml 2.15
 import QtQuick.Layouts 1.1
 
 import "../../../components"
+import "../../../js/art.mjs" as Art
 
 RowLayout {
   property var game
@@ -15,7 +16,7 @@ RowLayout {
     Layout.maximumWidth: vpx(156)
     Layout.alignment: Qt.AlignTop
     width: vpx(156)
-    source: game.assets.poster || game.assets.boxFront || game.assets.logo
+    source: Art.boxArt(game)
     asynchronous: true
     cache: true
     fillMode: Image.PreserveAspectFit

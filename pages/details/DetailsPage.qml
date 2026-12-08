@@ -4,15 +4,15 @@ import QtGraphicalEffects 1.12
 import QtQml 2.15
 import QtQuick.Layouts 1.1
 import "../../js/enums.mjs" as Enums
+import "../../js/art.mjs" as Art
 
 import "../../components"
 import "./components"
 
 Item {
   property var currentGame: api.memory.get(Enums.MemoryKeys.CurrentGame)
-  property var screenshotPath: currentGame.assets.background
+  property var screenshotPath: Art.fanArt(currentGame)
       || currentGame.assets.banner
-      || currentGame.assets.screenshot
       || currentGame.assets.titlescreen
 
   focus: true

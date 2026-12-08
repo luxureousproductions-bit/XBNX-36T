@@ -1,4 +1,5 @@
 import * as Enums from "./enums.mjs"
+import * as Art from "./art.mjs"
 
 export const panelReflectionSize = 50;
 export const panelStyles = {
@@ -32,27 +33,20 @@ export const panelStyles = {
   }
 }
 
+// The wide Steam layout is only for real Steam headers: Pegasus X files
+// ES-DE miximages under steam, and cropping those to a banner scrambled
+// the art. Otherwise box art if any game has it, else the generic layout.
 export function getIdealContentType(games) {
-  const gamesArray = games.toVarArray();
-  const getAssetsCount = assetType => gamesArray.reduce((acc, game) => acc + game.assets[assetType].length, 0);
-  const assetsCountByContentType = [{
-    contentType: Enums.PanelContentTypes.GameSteam,
-    assetsCount: getAssetsCount("steam"),
-    priority: 1
-  }, {
-    contentType: Enums.PanelContentTypes.GameCover,
-    assetsCount: getAssetsCount("boxFront"),
-    priority: 0
-  }, {
-    contentType: Enums.PanelContentTypes.GameCover,
-    assetsCount: getAssetsCount("poster"),
-    priority: 0
-  }];
+  let steamHeaders = 0;
+  let covers = 0;
 
-  const [{ contentType, assetsCount }] = assetsCountByContentType
-    .sort((a, b) => (b.assetsCount + b.priority) - (a.assetsCount + a.priority));
+  for (let i = 0; i < games.count; i++) {
+    const game = games.get(i);
+    if (Art.isSteamHeader(game)) steamHeaders++;
+    else if (game.assets.boxFront || game.assets.poster) covers++;
+  }
 
-  if (!assetsCount) return Enums.PanelContentTypes.GameGeneric;
-
-  return contentType;
+  if (steamHeaders && steamHeaders >= covers) return Enums.PanelContentTypes.GameSteam;
+  if (covers) return Enums.PanelContentTypes.GameCover;
+  return Enums.PanelContentTypes.GameGeneric;
 }

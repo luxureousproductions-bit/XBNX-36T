@@ -4,6 +4,7 @@ import QtGraphicalEffects 1.0
 import "../../components"
 import "../../js/styling.mjs" as Styling
 import "../../js/enums.mjs" as Enums
+import "../../js/art.mjs" as Art
 
 Item {
   focus: true
@@ -122,8 +123,13 @@ Item {
     contentType: Styling.getIdealContentType(currentPlatform.games)
     delegate: PanelWrapper {
       property var contentType: parent.contentType
-      property var posterBackground: contentType === Enums.PanelContentTypes.GameCover ? (assets.boxFront || assets.poster) : undefined
-      property var backgroundSource: posterBackground || assets.steam || assets.background || assets.banner
+      // Same art choice as XboxOSv2: 2D box art (not 3D boxes) for the box
+      // layout; Steam headers for the Steam layout; else fan art.
+      property var backgroundSource: contentType === Enums.PanelContentTypes.GameCover
+        ? Art.boxArt(modelData)
+        : contentType === Enums.PanelContentTypes.GameSteam && Art.isSteamHeader(modelData)
+          ? assets.boxFront
+          : Art.fanArt(modelData) || assets.banner
       property var isCurrentItem: PathView.isCurrentItem
 
       Image {
@@ -175,7 +181,7 @@ Item {
       Image {
         id: icon
         fillMode: Image.PreserveAspectFit
-        source: assets.logo || "../../assets/images/contenttabs/green/icons/controller.png"
+        source: Art.logo(modelData) || "../../assets/images/contenttabs/green/icons/controller.png"
         visible: fallbackBackground.visible && background.status !== Image.Loading
         asynchronous: true
         cache: true

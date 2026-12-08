@@ -8,8 +8,10 @@ PathView {
   id: panelsList
   height: panelHeight + vpx(Styling.panelReflectionSize)
   highlightMoveDuration: 400
-  pathItemCount: model.count
-  cacheItemCount: pathItemCount + 2
+  // Only as many panels as fit on screen (plus one off-screen, at least
+  // 8), not one per game: a 500-game system built 500 layered panels.
+  pathItemCount: Math.min(model.count, Math.max(visibleSlotCount(), 8))
+  cacheItemCount: 2
   movementDirection: PathView.Positive
 
   property var lastChild: children[children.length - 1]
@@ -61,6 +63,24 @@ PathView {
     delay(() => {
       currentIndex = api.memory.get(indexPersistenceKey);
     }, 80 * (pathItemCount > 14 ? 14 : pathItemCount));
+  }
+
+  // Same slot positions as generatePath(); returns the slot count that
+  // ends with a slot fully past the right edge, so panels enter unseen.
+  function visibleSlotCount() {
+    const panelStyle = Styling.panelStyles[contentType];
+    const visibleWidth = width > 0 ? width : root.width;
+    let x = panelWidth / 2;
+    let previousScale = 1;
+
+    for (let screenIndex = 1; screenIndex < 64; screenIndex++) {
+      x = x + panelWidth * previousScale + vpx(panelStyle.getXOffset(screenIndex), false);
+      previousScale = panelStyle.getScale(screenIndex);
+
+      if (x - panelWidth / 2 > visibleWidth) return screenIndex + 1;
+    }
+
+    return 64;
   }
 
   function generatePath() {

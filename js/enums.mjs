@@ -12,7 +12,8 @@ export const MemoryKeys = {
   ImagePaths: "image-paths",
   LibraryChannelIndex: "library.channel-index",
   LibraryPanelIndex: "library.panel-index",
-  GameDetailsPanelIndex: "game-details.panel-index"
+  GameDetailsPanelIndex: "game-details.panel-index",
+  FpsCounter: "fps-counter"
 }
 
 export const PanelContentTypes = {

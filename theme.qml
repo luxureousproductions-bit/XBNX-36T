@@ -4,6 +4,7 @@ import QtQuick.Window 2.0
 import QtMultimedia 5.15
 import "components"
 import "./js/utils.mjs" as Utils
+import "./js/enums.mjs" as Enums
 
 FocusScope {
   id: root
@@ -81,7 +82,20 @@ FocusScope {
     id: buttonActions
   }
 
+  FpsCounter {
+    id: fpsCounter
+    shown: api.memory.get(Enums.MemoryKeys.FpsCounter) === true
+  }
+
   Keys.onPressed: {
+    // Y (Filters) shows or hides the FPS counter; the choice is remembered.
+    if (!event.isAutoRepeat && api.keys.isFilters(event)) {
+      event.accepted = true;
+      fpsCounter.shown = !fpsCounter.shown;
+      api.memory.set(Enums.MemoryKeys.FpsCounter, fpsCounter.shown);
+      return;
+    }
+
     buttonActions.onPressed(event);
   }
 }

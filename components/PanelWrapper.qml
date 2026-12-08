@@ -73,34 +73,11 @@ FocusScope {
     }
   }
 
-  Item {
-    id: reflection
-    width: content.width
-    height: content.height
-    anchors.top: content.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-
-    Rectangle {
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      height: vpx(Styling.panelReflectionSize)
-      radius: vpx(7)
-
-      gradient: Gradient {
-        GradientStop { position: 0; color: Qt.rgba(1,1,1,.2) }
-        GradientStop { position: 1; color: Qt.rgba(1,1,1,0) }
-      }
-    }
-  }
-
+  // The reflection's fade (20% to 0 over panelReflectionSize) is worked
+  // out in the shader, instead of rendering a gradient layer per panel.
   ShaderEffect
   {
-    property variant mask: ShaderEffectSource
-    {
-      sourceItem: reflection
-      hideSource: true
-    }
+    property real fadeLength: vpx(Styling.panelReflectionSize) / Math.max(height, 1)
 
     property variant source: ShaderEffectSource
     {
@@ -114,10 +91,11 @@ FocusScope {
     fragmentShader: `
     varying highp vec2 qt_TexCoord0;
     uniform sampler2D source;
-    uniform sampler2D mask;
+    uniform highp float fadeLength;
     void main(void)
     {
-      gl_FragColor = texture2D(source, vec2(qt_TexCoord0.s, 1.0 - qt_TexCoord0.t)) * texture2D(mask, qt_TexCoord0).a;
+      highp float fade = 0.2 * clamp(1.0 - qt_TexCoord0.t / fadeLength, 0.0, 1.0);
+      gl_FragColor = texture2D(source, vec2(qt_TexCoord0.s, 1.0 - qt_TexCoord0.t)) * fade;
     }
     `
   }

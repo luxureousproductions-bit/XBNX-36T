@@ -34,6 +34,66 @@ Item {
   property var currentPlatform: api.collections.get(platformsList.currentIndex)
   property var currentGame: currentPlatform.games.get(gamesList.currentIndex)
 
+  // The system's box shape (width / height): the median of up to 5 of its
+  // 2D box fronts, remembered per system. 0 until known (default shape).
+  property real boxAspect: 0
+  property var aspectSamples: []
+  property var aspectRatios: []
+  property int aspectSamplesDone: 0
+
+  function boxAspectKey() {
+    return `box-aspect.${currentPlatform.shortName}`;
+  }
+
+  function measureBoxAspect() {
+    aspectRatios = [];
+    aspectSamplesDone = 0;
+
+    const known = Number(api.memory.get(boxAspectKey())) || 0;
+    if (known > 0) {
+      boxAspect = known;
+      aspectSamples = [];
+      return;
+    }
+
+    boxAspect = 0;
+    const sources = [];
+    const games = currentPlatform.games;
+    for (let i = 0; i < games.count && i < 50 && sources.length < 5; i++) {
+      const source = Art.boxFront2d(games.get(i));
+      if (source) sources.push(source);
+    }
+    aspectSamples = sources;
+  }
+
+  function aspectSampleFinished(ratio) {
+    if (ratio > 0) aspectRatios = aspectRatios.concat([ratio]);
+    aspectSamplesDone++;
+    if (aspectSamplesDone < aspectSamples.length || !aspectRatios.length) return;
+
+    const sorted = aspectRatios.slice().sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    boxAspect = Math.min(Math.max(median, 0.4), 2);
+    api.memory.set(boxAspectKey(), boxAspect);
+  }
+
+  onCurrentPlatformChanged: measureBoxAspect()
+
+  Repeater {
+    model: aspectSamples
+
+    Image {
+      visible: false
+      asynchronous: true
+      source: modelData
+      sourceSize.height: 64
+      onStatusChanged: {
+        if (status === Image.Ready) aspectSampleFinished(implicitWidth / Math.max(implicitHeight, 1));
+        else if (status === Image.Error) aspectSampleFinished(0);
+      }
+    }
+  }
+
   Keys.onUpPressed: {
     if (!event.isAutoRepeat) platformsList.incrementCurrentIndex()
   }
@@ -120,16 +180,13 @@ Item {
     anchors.leftMargin: vpx(3)
     anchors.topMargin: vpx(24)
     indexPersistenceKey: Enums.MemoryKeys.LibraryPanelIndex
-    contentType: Styling.getIdealContentType(currentPlatform.games)
+    // Every system shows 2D box art, in panels shaped like its boxes
+    contentType: Enums.PanelContentTypes.GameCover
+    panelAspect: boxAspect
     delegate: PanelWrapper {
       property var contentType: parent.contentType
-      // Same art choice as XboxOSv2: 2D box art (not 3D boxes) for the box
-      // layout; Steam headers for the Steam layout; else fan art.
-      property var backgroundSource: contentType === Enums.PanelContentTypes.GameCover
-        ? Art.boxArt(modelData)
-        : contentType === Enums.PanelContentTypes.GameSteam && Art.isSteamHeader(modelData)
-          ? assets.boxFront
-          : Art.fanArt(modelData) || assets.banner
+      // Same art choice as XboxOSv2: 2D box art (not 3D boxes)
+      property var backgroundSource: Art.boxArt(modelData)
       property var isCurrentItem: PathView.isCurrentItem
 
       Image {
@@ -261,6 +318,8 @@ Item {
   }
 
   Component.onCompleted: {
+    measureBoxAspect();
+
     setAvailableActions({
       [Enums.ActionKeys.Bottom]: {
         label: "Select",

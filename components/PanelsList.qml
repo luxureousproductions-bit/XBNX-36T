@@ -16,7 +16,11 @@ PathView {
 
   property var lastChild: children[children.length - 1]
   property int previousIndex: 0
-  property real panelWidth: vpx(Styling.panelStyles[contentType].width)
+  // Width / height of the panels; 0 keeps the layout's own width
+  property real panelAspect: 0
+  property real panelWidth: panelAspect > 0
+    ? Math.round(panelHeight * panelAspect)
+    : vpx(Styling.panelStyles[contentType].width)
   property real panelHeight: vpx(Styling.panelStyles[contentType].height)
   property var panelContent
   property var indexPersistenceKey
@@ -70,11 +74,12 @@ PathView {
   function visibleSlotCount() {
     const panelStyle = Styling.panelStyles[contentType];
     const visibleWidth = width > 0 ? width : root.width;
+    const offsetScale = panelWidth / vpx(panelStyle.width, false);
     let x = panelWidth / 2;
     let previousScale = 1;
 
     for (let screenIndex = 1; screenIndex < 64; screenIndex++) {
-      x = x + panelWidth * previousScale + vpx(panelStyle.getXOffset(screenIndex), false);
+      x = x + panelWidth * previousScale + vpx(panelStyle.getXOffset(screenIndex), false) * offsetScale;
       previousScale = panelStyle.getScale(screenIndex);
 
       if (x - panelWidth / 2 > visibleWidth) return screenIndex + 1;
@@ -87,7 +92,10 @@ PathView {
     const startingItemX = panelWidth / 2;
     const panelStyle = Styling.panelStyles[contentType];
     const getScale = panelStyle.getScale;
-    const getXOffset = screenIndex => vpx(panelStyle.getXOffset(screenIndex), false);
+    // The overlaps were set for the layout's own width: keep them in
+    // proportion when the panels are wider or narrower (panelAspect)
+    const offsetScale = panelWidth / vpx(panelStyle.width, false);
+    const getXOffset = screenIndex => vpx(panelStyle.getXOffset(screenIndex), false) * offsetScale;
     const getYOffset = screenIndex => vpx(panelStyle.getYOffset(screenIndex), false);
     const getX = (screenIndex, previousParameters) => {
       if (screenIndex === 0) return startingItemX;

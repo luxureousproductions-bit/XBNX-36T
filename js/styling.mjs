@@ -1,5 +1,4 @@
 import * as Enums from "./enums.mjs"
-import * as Art from "./art.mjs"
 
 export const panelReflectionSize = 50;
 export const panelStyles = {
@@ -31,22 +30,4 @@ export const panelStyles = {
     getXOffset: position => [0, -2, -48][position] ?? -94,
     getYOffset: position => [0, 1, 2, 3][position] ?? 4,
   }
-}
-
-// The wide Steam layout is only for real Steam headers: Pegasus X files
-// ES-DE miximages under steam, and cropping those to a banner scrambled
-// the art. Otherwise box art if any game has it, else the generic layout.
-export function getIdealContentType(games) {
-  let steamHeaders = 0;
-  let covers = 0;
-
-  for (let i = 0; i < games.count; i++) {
-    const game = games.get(i);
-    if (Art.isSteamHeader(game)) steamHeaders++;
-    else if (game.assets.boxFront || game.assets.poster) covers++;
-  }
-
-  if (steamHeaders && steamHeaders >= covers) return Enums.PanelContentTypes.GameSteam;
-  if (covers) return Enums.PanelContentTypes.GameCover;
-  return Enums.PanelContentTypes.GameGeneric;
 }

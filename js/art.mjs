@@ -47,16 +47,23 @@ function miximage(game) {
   return "";
 }
 
-// XboxOSv2's "Box Art" (2D) choice: the first box front that isn't a 3D
-// box, then the same fallbacks.
-export function boxArt(game) {
+// A real 2D box front only (no 3D box, no fallback art): "" if none.
+export function boxFront2d(game) {
   if (!game) return "";
   if (isSteamHeader(game)) return steamAppPath(game) + "/library_600x900_2x.jpg";
   const list = game.assets.boxFrontList || [];
   for (let i = 0; i < list.length; i++) {
     if (!is3dFor(game, list[i])) return list[i];
   }
-  return game.assets.boxFront
+  return "";
+}
+
+// XboxOSv2's "Box Art" (2D) choice: the first box front that isn't a 3D
+// box, then the same fallbacks.
+export function boxArt(game) {
+  if (!game) return "";
+  return boxFront2d(game)
+    || game.assets.boxFront
     || game.assets.boxBack
     || game.assets.poster
     || game.assets.banner
